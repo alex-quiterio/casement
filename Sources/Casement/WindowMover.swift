@@ -26,7 +26,10 @@ final class WindowMover {
         let target: CGRect?
         switch action {
         case .nextDisplay, .previousDisplay:
-            let screens = NSScreen.screens.sorted { $0.frame.minX < $1.frame.minX }
+            // Left to right; stacked displays (same left edge) top to bottom.
+            let screens = NSScreen.screens.sorted {
+                $0.frame.minX != $1.frame.minX ? $0.frame.minX < $1.frame.minX : $0.frame.maxY > $1.frame.maxY
+            }
             guard screens.count > 1, let i = screens.firstIndex(of: screen) else { return false }
             let step = action == .nextDisplay ? 1 : -1
             let next = screens[(i + step + screens.count) % screens.count]
