@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Casement · Keyboard window layouts for macOS</title>
+<meta name="description" content="Casement is a tiny, free menu bar app that snaps macOS windows into halves, thirds, corners and across displays with keyboard shortcuts.">
+<link rel="icon" href="icon.png">
+<meta property="og:title" content="Casement">
+<meta property="og:description" content="Snap macOS windows into place with your keyboard. Free, tiny, open source.">
+<meta property="og:image" content="icon.png">
+<style>
+  :root {
+    --bg: #0b0b14;
+    --panel: rgba(255,255,255,.045);
+    --line: rgba(255,255,255,.10);
+    --text: #f1f1f7;
+    --muted: #a3a3b8;
+    --violet: #6b5cff;
+    --cyan: #29c7f5;
+    --glow: linear-gradient(135deg, var(--violet), var(--cyan));
+    --radius: 18px;
+    --font: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text); font-family: var(--font);
+    line-height: 1.55; -webkit-font-smoothing: antialiased;
+    background-image:
+      radial-gradient(60rem 30rem at 15% -10%, rgba(107,92,255,.28), transparent 60%),
+      radial-gradient(50rem 28rem at 95% 5%, rgba(41,199,245,.18), transparent 60%);
+    background-repeat: no-repeat;
+  }
+  a { color: inherit; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+  nav { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; text-decoration: none; }
+  .brand img { width: 30px; height: 30px; }
+  nav .links a { color: var(--muted); text-decoration: none; margin-left: 22px; font-size: 15px; }
+  nav .links a:hover { color: var(--text); }
+
+  .hero { text-align: center; padding: 56px 0 24px; }
+  .hero img.icon { width: 132px; height: 132px; filter: drop-shadow(0 18px 40px rgba(107,92,255,.45)); }
+  h1 { font-size: clamp(40px, 7vw, 68px); line-height: 1.04; margin: 18px 0 14px; letter-spacing: -.02em; }
+  h1 .grad { background: var(--glow); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lede { font-size: clamp(17px, 2.2vw, 20px); color: var(--muted); max-width: 620px; margin: 0 auto 30px; }
+  .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px; padding: 14px 24px; border-radius: 999px;
+    font-weight: 650; font-size: 16px; text-decoration: none; border: 1px solid var(--line);
+    transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+  }
+  .btn:hover { transform: translateY(-1px); }
+  .btn.primary { background: var(--glow); border-color: transparent; color: white; box-shadow: 0 10px 30px rgba(107,92,255,.4); }
+  .btn.primary:hover { box-shadow: 0 14px 38px rgba(41,199,245,.45); }
+  .btn.ghost { background: var(--panel); }
+  .btn svg { width: 18px; height: 18px; }
+  .meta { color: var(--muted); font-size: 13.5px; margin-top: 14px; }
+
+  /* Demo */
+  .demo {
+    margin: 54px auto 0; padding: 22px; border-radius: 26px; background: var(--panel);
+    border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0,0,0,.45);
+  }
+  .stage { position: relative; width: 100%; aspect-ratio: 1000 / 400; }
+  .screen {
+    position: absolute; border-radius: 12px; border: 1px solid rgba(255,255,255,.16);
+    background: linear-gradient(160deg, #1b1b30, #12121f);
+    overflow: hidden;
+  }
+  .screen::before { /* menu bar */
+    content: ""; position: absolute; inset: 0 0 auto 0; height: 4.5%; min-height: 6px;
+    background: rgba(255,255,255,.07);
+  }
+  .screen .label { position: absolute; top: 7%; left: 12px; font-size: 12px; color: rgba(255,255,255,.28); }
+  .win {
+    position: absolute; border-radius: 9px; background: rgba(255,255,255,.10);
+    border: 1px solid rgba(255,255,255,.28); backdrop-filter: blur(8px);
+    box-shadow: 0 10px 30px rgba(0,0,0,.4), inset 0 0 0 1px rgba(255,255,255,.03);
+    transition: left .38s cubic-bezier(.2,.8,.2,1), top .38s cubic-bezier(.2,.8,.2,1),
+                width .38s cubic-bezier(.2,.8,.2,1), height .38s cubic-bezier(.2,.8,.2,1);
+    overflow: hidden;
+  }
+  .win .bar { height: 16px; display: flex; gap: 5px; align-items: center; padding: 0 8px; background: rgba(255,255,255,.06); }
+  .win .bar i { width: 7px; height: 7px; border-radius: 50%; background: #ff5f57; }
+  .win .bar i:nth-child(2) { background: #febc2e; } .win .bar i:nth-child(3) { background: #28c840; }
+  .win .body { position: absolute; inset: 16px 0 0 0; background: var(--glow); opacity: .32; }
+  .hud {
+    position: absolute; left: 50%; bottom: 12%; transform: translate(-50%, 8px); opacity: 0;
+    display: flex; align-items: center; gap: 10px; padding: 8px 16px; border-radius: 999px; white-space: nowrap;
+    background: rgba(30,30,48,.72); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,.15);
+    font-size: 13px; font-weight: 600; transition: opacity .15s ease, transform .15s ease; pointer-events: none; z-index: 2;
+  }
+  .hud.show { opacity: 1; transform: translate(-50%, 0); }
+  .hud kbd { color: var(--muted); font-weight: 500; }
+  .demo-hint { text-align: center; color: var(--muted); font-size: 14px; margin: 16px 0 0; }
+
+  /* Sections */
+  section { padding: 84px 0 0; }
+  h2 { font-size: clamp(28px, 4vw, 38px); letter-spacing: -.015em; margin: 0 0 8px; }
+  .sub { color: var(--muted); margin: 0 0 30px; max-width: 640px; }
+
+  .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+  .card h3 { margin: 12px 0 6px; font-size: 17px; }
+  .card p { margin: 0; color: var(--muted); font-size: 15px; }
+  .card .ico {
+    width: 38px; height: 38px; border-radius: 11px; background: var(--glow); display: grid; place-items: center;
+    box-shadow: 0 6px 18px rgba(107,92,255,.35);
+  }
+  .card .ico svg { width: 20px; height: 20px; stroke: white; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .tile {
+    all: unset; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 9px;
+    padding: 16px 10px 14px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line);
+    transition: background .15s ease, border-color .15s ease, transform .15s ease;
+  }
+  .tile:hover, .tile:focus-visible { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.22); transform: translateY(-1px); }
+  .tile.active { border-color: var(--cyan); box-shadow: 0 0 0 1px var(--cyan) inset; }
+  .tile .name { font-size: 14px; font-weight: 600; text-align: center; }
+  .tile kbd { font-family: var(--font); font-size: 13px; color: var(--muted); letter-spacing: .06em; }
+  .mini { position: relative; width: 58px; height: 38px; border-radius: 6px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.05); }
+  .mini b { position: absolute; border-radius: 3px; background: var(--glow); box-shadow: 0 0 8px rgba(41,199,245,.4); }
+  .mini svg { position: absolute; inset: 0; margin: auto; width: 20px; height: 20px; stroke: var(--cyan); fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .group-title { font-size: 13px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 26px 0 10px; }
+
+  .steps { counter-reset: step; display: grid; gap: 14px; }
+  .step { display: grid; grid-template-columns: 44px 1fr; gap: 16px; align-items: start; }
+  .step::before {
+    counter-increment: step; content: counter(step); width: 44px; height: 44px; border-radius: 50%;
+    display: grid; place-items: center; font-weight: 700; background: var(--glow); box-shadow: 0 6px 18px rgba(107,92,255,.35);
+  }
+  .step h3 { margin: 8px 0 4px; font-size: 17px; }
+  .step p { margin: 0; color: var(--muted); }
+  code, pre {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 13.5px;
+    background: rgba(255,255,255,.07); border: 1px solid var(--line); border-radius: 8px;
+  }
+  code { padding: 1px 6px; }
+  pre { padding: 12px 14px; overflow-x: auto; margin: 10px 0 0; }
+  .note { margin-top: 22px; font-size: 14.5px; color: var(--muted); }
+
+  footer { padding: 90px 0 50px; color: var(--muted); font-size: 14px; text-align: center; }
+  footer a { color: var(--muted); }
+
+  @media (max-width: 640px) {
+    nav .links a:not(:last-child) { display: none; }
+    .demo { padding: 12px; border-radius: 18px; }
+    .hud { font-size: 11px; padding: 6px 12px; }
+    .tiles { grid-template-columns: repeat(2, 1fr); }
+    .screen .label { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .win, .btn, .tile, .hud { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="brand" href="#"><img src="icon.png" alt=""> Casement</a>
+    <div class="links">
+      <a href="#shortcuts">Shortcuts</a>
+      <a href="#install">Install</a>
+      <a href="https://github.com/alex-quiterio/casement">GitHub</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <img class="icon" src="icon.png" alt="Casement app icon">
+    <h1>Windows, <span class="grad">where you want them.</span></h1>
+    <p class="lede">Casement is a tiny menu bar app for macOS. It snaps windows into halves, thirds and corners, or onto your other display, with one keystroke. Free and open source, in the spirit of Spectacle.</p>
+    <div class="cta">
+      <a class="btn primary" id="download" href="https://github.com/alex-quiterio/casement/releases/latest/download/Casement.zip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16"/></svg>
+        Download for Mac
+      </a>
+      <a class="btn ghost" href="https://github.com/alex-quiterio/casement">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+        Source on GitHub
+      </a>
+    </div>
+    <p class="meta">Free · macOS 14 Sonoma or later · Apple silicon &amp; Intel</p>
+
+    <div class="demo" aria-label="Interactive demo">
+      <div class="stage" id="stage">
+        <div class="screen" id="screenA"><span class="label">Built-in display</span></div>
+        <div class="screen" id="screenB"><span class="label">External</span></div>
+        <div class="win" id="win"><div class="bar"><i></i><i></i><i></i></div><div class="body"></div></div>
+        <div class="hud" id="hud"><span id="hudTitle">Left Half</span><kbd id="hudKey">⌥⌘←</kbd></div>
+      </div>
+    </div>
+    <p class="demo-hint">Click any shortcut below to try it out on this make-believe desktop.</p>
+  </header>
+
+  <section id="features">
+    <h2>Small app, big difference</h2>
+    <p class="sub">Everything you need to keep windows tidy, and nothing you don't.</p>
+    <div class="features">
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/></svg></div>
+        <h3>Snap with a keystroke</h3>
+        <p>Halves, quarters, thirds, center and fill. Press a half again to cycle through ⅔ and ⅓.</p>
+      </div>
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="9" height="11" rx="1.5"/><rect x="13" y="8" width="9" height="8" rx="1.5"/><path d="M8 3h8m-2-2 2 2-2 2"/></svg></div>
+        <h3>Jump across displays</h3>
+        <p>Send a window to your next or previous screen. It keeps its relative size and spot.</p>
+      </div>
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></div>
+        <h3>Undo any move</h3>
+        <p>Changed your mind? ⌥⌘Z puts the window right back. ⌥⇧⌘Z brings the move back.</p>
+      </div>
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"/></svg></div>
+        <h3>Feels at home</h3>
+        <p>A glassy badge confirms each move. A menu bar panel shows every layout. No Dock icon.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="shortcuts">
+    <h2>Shortcuts</h2>
+    <p class="sub">The classic Spectacle defaults, so your fingers already know them. Click one to see it in the demo above.</p>
+    <div id="tiles"></div>
+  </section>
+
+  <section id="install">
+    <h2>Install in a minute</h2>
+    <p class="sub">Casement isn't on the App Store, so macOS asks you to confirm it once.</p>
+    <div class="steps">
+      <div class="step"><div>
+        <h3>Download and move it to Applications</h3>
+        <p><a href="https://github.com/alex-quiterio/casement/releases/latest/download/Casement.zip">Download Casement.zip</a>, open it, and drag <strong>Casement</strong> into your Applications folder.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Allow it to open</h3>
+        <p>Casement isn't notarized by Apple, so the first launch is blocked. Open <strong>System Settings → Privacy &amp; Security</strong>, scroll down, and click <strong>Open Anyway</strong> next to Casement. Comfortable in Terminal? This does the same:</p>
+        <pre>xattr -dr com.apple.quarantine /Applications/Casement.app</pre>
+      </div></div>
+      <div class="step"><div>
+        <h3>Grant Accessibility access</h3>
+        <p>macOS only lets apps move other apps' windows with your permission. Turn on Casement under <strong>Privacy &amp; Security → Accessibility</strong>. The panel shows <strong>Active</strong> when it's ready.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Start snapping</h3>
+        <p>Try <code>⌥⌘←</code>. Turn on <strong>Launch at login</strong> in the menu bar panel so Casement is always there.</p>
+      </div></div>
+    </div>
+    <p class="note">Prefer to build it yourself? Clone the repo and run <code>./scripts/install.sh</code>. Only the Xcode Command Line Tools are needed.</p>
+  </section>
+
+  <footer>
+    Casement · made with care for tidy desktops ·
+    <a href="https://github.com/alex-quiterio/casement">GitHub</a> ·
+    <a href="https://github.com/alex-quiterio/casement/releases">All releases</a>
+  </footer>
+</div>
+
+<script>
+// Stage in virtual units; the demo mirrors Casement's own layout rules.
+const W = 1000, H = 400;
+const screens = [
+  { el: 'screenA', x: 0,   y: 0,  w: 610, h: 380 },
+  { el: 'screenB', x: 650, y: 50, w: 350, h: 230 },
+];
+const MENU = 0.045; // menu bar share of screen height
+const usable = s => ({ x: s.x, y: s.y + s.h * MENU, w: s.w, h: s.h * (1 - MENU) });
+
+const ICON = {
+  next: '<path d="M5 12h11m-4-5 5 5-5 5M20 5v14"/>',
+  prev: '<path d="M19 12H8m4-5-5 5 5 5M4 5v14"/>',
+  larger: '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>',
+  smaller: '<path d="M20 10h-6V4M4 14h6v6M14 10l7-7M10 14l-7 7"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+  redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
+};
+
+const groups = [
+  ['Halves', [
+    ['leftHalf', 'Left Half', '⌥⌘←', [0, 0, .5, 1]],
+    ['rightHalf', 'Right Half', '⌥⌘→', [.5, 0, .5, 1]],
+    ['topHalf', 'Top Half', '⌥⌘↑', [0, 0, 1, .5]],
+    ['bottomHalf', 'Bottom Half', '⌥⌘↓', [0, .5, 1, .5]],
+  ]],
+  ['Corners', [
+    ['upperLeft', 'Top Left', '⌃⌘←', [0, 0, .5, .5]],
+    ['upperRight', 'Top Right', '⌃⌘→', [.5, 0, .5, .5]],
+    ['lowerLeft', 'Bottom Left', '⌃⇧⌘←', [0, .5, .5, .5]],
+    ['lowerRight', 'Bottom Right', '⌃⇧⌘→', [.5, .5, .5, .5]],
+  ]],
+  ['Fit', [
+    ['fullscreen', 'Fill Screen', '⌥⌘F', [0, 0, 1, 1]],
+    ['center', 'Center', '⌥⌘C', [.2, .18, .6, .64]],
+    ['larger', 'Larger', '⌃⌥⇧→', 'larger'],
+    ['smaller', 'Smaller', '⌃⌥⇧←', 'smaller'],
+  ]],
+  ['Thirds & Displays', [
+    ['previousThird', 'Previous Third', '⌃⌥←', [0, 0, 1 / 3, 1]],
+    ['nextThird', 'Next Third', '⌃⌥→', [2 / 3, 0, 1 / 3, 1]],
+    ['previousDisplay', 'Previous Display', '⌃⌥⌘←', 'prev'],
+    ['nextDisplay', 'Next Display', '⌃⌥⌘→', 'next'],
+  ]],
+  ['History', [
+    ['undo', 'Undo Move', '⌥⌘Z', 'undo'],
+    ['redo', 'Redo Move', '⌥⇧⌘Z', 'redo'],
+  ]],
+];
+const byId = Object.fromEntries(groups.flatMap(g => g[1]).map(a => [a[0], a]));
+
+// --- Rendering ------------------------------------------------------------
+const pct = (v, total) => (v / total * 100) + '%';
+function place(el, r) {
+  el.style.left = pct(r.x, W); el.style.top = pct(r.y, H);
+  el.style.width = pct(r.w, W); el.style.height = pct(r.h, H);
+}
+screens.forEach(s => place(document.getElementById(s.el), s));
+
+const win = document.getElementById('win');
+let frame = { x: 140, y: 80, w: 300, h: 200 };
+const undoStack = [], redoStack = [];
+place(win, frame);
+
+const tilesEl = document.getElementById('tiles');
+for (const [title, actions] of groups) {
+  const h = document.createElement('div'); h.className = 'group-title'; h.textContent = title;
+  const grid = document.createElement('div'); grid.className = 'tiles';
+  for (const [id, name, key, preview] of actions) {
+    const b = document.createElement('button');
+    b.className = 'tile'; b.dataset.id = id;
+    const mini = Array.isArray(preview)
+      ? `<b style="left:calc(${preview[0] * 100}% + 2px);top:calc(${preview[1] * 100}% + 2px);width:calc(${preview[2] * 100}% - 4px);height:calc(${preview[3] * 100}% - 4px)"></b>`
+      : `<svg viewBox="0 0 24 24">${ICON[preview]}</svg>`;
+    b.innerHTML = `<span class="mini">${mini}</span><span class="name">${name}</span><kbd>${key}</kbd>`;
+    b.addEventListener('click', () => { stopAuto(); run(id); });
+    grid.append(b);
+  }
+  tilesEl.append(h, grid);
+}
+
+// --- Geometry (same rules as CasementCore/Layout.swift) -------------------
+const TOL = 6;
+const near = (a, b) => ['x', 'y', 'w', 'h'].every(k => Math.abs(a[k] - b[k]) <= TOL);
+const rect = (s, x, y, w, h) => ({ x: s.x + s.w * x, y: s.y + s.h * y, w: s.w * w, h: s.h * h });
+const cycle = slots => { const i = slots.findIndex(r => near(r, frame)); return slots[(i + 1) % slots.length] ; };
+const area = r => Math.max(0, r.w) * Math.max(0, r.h);
+const overlap = (a, b) => area({ w: Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), h: Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) });
+const currentScreen = () => screens.reduce((best, s) => overlap(s, frame) > overlap(best, frame) ? s : best, screens[0]);
+
+function target(id) {
+  const scr = currentScreen(), s = usable(scr), F = [1 / 2, 2 / 3, 1 / 3];
+  switch (id) {
+    case 'leftHalf': return cycle(F.map(f => rect(s, 0, 0, f, 1)));
+    case 'rightHalf': return cycle(F.map(f => rect(s, 1 - f, 0, f, 1)));
+    case 'topHalf': return cycle(F.map(f => rect(s, 0, 0, 1, f)));
+    case 'bottomHalf': return cycle(F.map(f => rect(s, 0, 1 - f, 1, f)));
+    case 'nextThird': case 'previousThird': {
+      const slots = [0, 1, 2].map(i => rect(s, i / 3, 0, 1 / 3, 1));
+      const i = slots.findIndex(r => near(r, frame));
+      return i < 0 ? slots[0] : slots[(i + (id === 'nextThird' ? 1 : -1) + 3) % 3];
+    }
+    case 'center': {
+      const w = Math.min(frame.w, s.w), h = Math.min(frame.h, s.h);
+      return { x: s.x + (s.w - w) / 2, y: s.y + (s.h - h) / 2, w, h };
+    }
+    case 'larger': {
+      const d = 14, x = Math.max(s.x, frame.x - d), y = Math.max(s.y, frame.y - d);
+      return { x, y, w: Math.min(s.x + s.w, frame.x + frame.w + d) - x, h: Math.min(s.y + s.h, frame.y + frame.h + d) - y };
+    }
+    case 'smaller': {
+      const d = 14;
+      if (frame.w - 2 * d < 90 || frame.h - 2 * d < 60) return frame;
+      return { x: frame.x + d, y: frame.y + d, w: frame.w - 2 * d, h: frame.h - 2 * d };
+    }
+    case 'nextDisplay': case 'previousDisplay': {
+      const i = screens.indexOf(scr), step = id === 'nextDisplay' ? 1 : -1;
+      const t = usable(screens[(i + step + screens.length) % screens.length]);
+      const sx = t.w / s.w, sy = t.h / s.h;
+      return { x: t.x + (frame.x - s.x) * sx, y: t.y + (frame.y - s.y) * sy, w: frame.w * sx, h: frame.h * sy };
+    }
+    default: {
+      const p = byId[id][3];
+      return rect(s, ...p);
+    }
+  }
+}
+
+function run(id) {
+  if (id === 'undo' || id === 'redo') {
+    const [from, to] = id === 'undo' ? [undoStack, redoStack] : [redoStack, undoStack];
+    if (!from.length) return flash(id);
+    to.push(frame); frame = from.pop();
+  } else {
+    undoStack.push(frame); redoStack.length = 0;
+    frame = target(id);
+  }
+  place(win, frame);
+  flash(id);
+}
+
+const hud = document.getElementById('hud');
+let hudTimer;
+function flash(id) {
+  const [, name, key] = byId[id];
+  document.getElementById('hudTitle').textContent = name;
+  document.getElementById('hudKey').textContent = key;
+  hud.classList.add('show');
+  clearTimeout(hudTimer);
+  hudTimer = setTimeout(() => hud.classList.remove('show'), 1100);
+  document.querySelectorAll('.tile').forEach(t => t.classList.toggle('active', t.dataset.id === id));
+}
+
+// --- Autoplay until the visitor takes over --------------------------------
+const tour = ['leftHalf', 'leftHalf', 'rightHalf', 'upperRight', 'lowerRight', 'nextDisplay', 'fullscreen',
+              'previousDisplay', 'nextThird', 'nextThird', 'center', 'undo'];
+let step = 0, auto = null;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function stopAuto() { clearInterval(auto); auto = null; }
+if (!reduced) auto = setInterval(() => run(tour[step++ % tour.length]), 1500);
+</script>
+</body>
+</html>
