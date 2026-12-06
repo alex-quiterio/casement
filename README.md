@@ -64,7 +64,8 @@ You can also click any tile in the menu bar panel.
 ```sh
 git clone https://github.com/alex-quiterio/casement.git
 cd casement
-./scripts/install.sh   # builds, copies to ~/Applications, launches
+./scripts/install.sh     # builds, copies to ~/Applications, launches
+./scripts/uninstall.sh   # quits and removes it
 ```
 
 Only the Xcode Command Line Tools are needed.
@@ -87,6 +88,8 @@ swift test                      # layout geometry tests (needs Xcode for swift-t
 |---|---|
 | `Sources/CasementCore` | Pure window geometry. No AppKit, fully tested. |
 | `Sources/Casement` | The app: global hotkeys (Carbon), window moves (Accessibility API), SwiftUI panel and HUD. |
+| `Support/` | What goes into the app bundle: `Info.plist` and the icon. |
+| `scripts/` | Build, install, uninstall and release scripts, and the icon generator. |
 | `docs/` | The download page, served by GitHub Pages. |
 
 The project builds with the Command Line Tools alone, so it avoids SwiftUI macros (`@State`, `@Observable`) whose plugin ships only with Xcode.
